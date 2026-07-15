@@ -59,10 +59,10 @@ public class SearchService {
      */
     public SearchResultBO searchInMongoDB(
             String tenantId, String query, int page, int size, Throwable cause) {
-        log.warn("Circuit breaker OPEN — falling back to MongoDB FTS. tenant={} cause={}",
+        log.warn("Circuit breaker OPEN — falling back to MongoDB prefix search. tenant={} cause={}",
                 tenantId, cause.getMessage());
 
-        List<DocumentEntity> docs = mongoRepository.fullTextSearch(
+        List<DocumentEntity> docs = mongoRepository.fallbackSearch(
                 query, tenantId, PageRequest.of(page, size));
 
         List<SearchHitBO> hits = docs.stream()

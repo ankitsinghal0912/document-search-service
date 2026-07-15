@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * Message contract sent from the OutboxScheduler to RabbitMQ
+ * Message contract sent from the MongoCDCListener to RabbitMQ
  * and consumed by the IndexingConsumer.
  *
  * For CREATE/UPDATE: documentJson contains the full JSON of the MongoDocument.

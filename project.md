@@ -9,10 +9,10 @@ This document provides a comprehensive overview of the **Distributed Document Se
 The **Distributed Document Search Service** is a multi-tenant, horizontally scalable, and fault-tolerant full-text search engine. It is designed to handle **10M+ documents** with sub-second latency (95th percentile `<500ms`) and manage high concurrent traffic (1000+ searches per second).
 
 ### Core Architectural Decisions:
-- **Write Path (MongoDB & Outbox)**: MongoDB acts as the durable, write-consistent source of truth. Writes are saved atomically alongside an `OutboxEventEntity` to guarantee database consistency.
-- **Asynchronous Replication (RabbitMQ)**: A background scheduler polls outbox tasks and publishes them to RabbitMQ, which replicates inserts/updates/deletes to Elasticsearch asynchronously.
+- **Write Path (MongoDB & Change Streams CDC)**: MongoDB acts as the durable, write-consistent source of truth. Writes are saved in a single, atomic operation to the primary database.
+- **Asynchronous Replication (RabbitMQ CDC)**: A Change Stream listener (`MongoCDCListener`) tails MongoDB's oplog, intercepts mutations, and publishes them immediately to RabbitMQ, which replicates changes to Elasticsearch.
 - **Read Path (Elasticsearch & Redis)**: Elasticsearch operates as the high-speed search engine with custom `ngram` and `edge_ngram` analyzers. Repeated lookups and query results are cached in Redis to offload traffic.
-- **Circuit Breaker Fallback**: If Elasticsearch goes offline, `Resilience4j` trips the circuit breaker and automatically routes queries to MongoDB's fallback text index to prevent total system outages.
+- **Circuit Breaker Fallback**: If Elasticsearch goes offline, `Resilience4j` trips the circuit breaker and automatically routes queries to a lightweight MongoDB fallback search utilizing an index-backed starts-with regex on the `title` field.
 
 ---
 
@@ -26,29 +26,30 @@ graph TD
 
     %% Write Path
     SB -->|1. Write Document| Mongo[(MongoDB Source of Truth)]
-    SB -->|2. Enqueue Index Job| RMQ[[RabbitMQ Queue]]
-    RMQ -->|3. Consume & Index| Indexer[Async Indexer Service]
-    Indexer -->|4. Bulk Index| ES[Elasticsearch Sharded Cluster]
+    Mongo -->|2. Change Stream CDC| Listener[CDC Listener]
+    Listener -->|3. Publish Event| RMQ[[RabbitMQ Queue]]
+    RMQ -->|4. Consume & Index| Indexer[Async Indexer Service]
+    Indexer -->|5. Index| ES[Elasticsearch Sharded Cluster]
 
     %% Read Path
     SB -->|1. Query Cache| Redis[(Redis Cache)]
     Redis -->|Cache Hit| Client
     SB -->|2. Cache Miss: Search| ES
-    SB -->|3. Fallback: Retrieve Doc| Mongo
+    SB -->|3. Fallback: Prefix Search| Mongo
 ```
 
 ### The Ingestion Pipeline (Write Flow)
 1. **Client** hits `POST /documents` with the `X-Tenant-ID` header.
-2. **Spring Boot App** saves the document inside the MongoDB `documents` collection and writes a task in the `outbox_events` collection within the same database transaction.
-3. **OutboxScheduler** runs every 500ms, picks up `PENDING` outbox events, publishes them to the RabbitMQ exchange, and updates their status to `PROCESSED`.
-4. **IndexingConsumer** listens to the RabbitMQ queue, deserializes the document payload, and indices it in Elasticsearch.
+2. **Spring Boot App** saves the document inside the MongoDB `documents` collection in a single, atomic operation.
+3. **CDC Listener** (`MongoCDCListener`) tails MongoDB's change stream oplog, intercepts the insert/update/delete events, and pushes the event to RabbitMQ.
+4. **IndexingConsumer** listens to the RabbitMQ queue, deserializes the document payload, and indexes/deletes it in Elasticsearch.
 
 ### The Search Pipeline (Read Flow)
 1. **Client** calls `GET /search?q={query}` with the `X-Tenant-ID` header.
 2. The request passes the **`RateLimitFilter`**, which checks the tenant's token bucket in Redis.
 3. If allowed, `SearchService` checks the **Redis Cache** for duplicate query coordinates.
 4. On a cache miss, the service queries **Elasticsearch** using routing by `tenantId` (restricting execution to a single shard).
-5. If Elasticsearch is unreachable, the **Resilience4j Circuit Breaker** trips, triggering a fallback search query against MongoDB's indexed fields.
+5. If Elasticsearch is unreachable, the **Resilience4j Circuit Breaker** trips, triggering a fallback search query against MongoDB. To prevent bringing MongoDB down under heavy load, **this fallback search is strictly limited:** it only queries the `title` field for prefix starts-with matches (using the compound index `{ tenantId: 1, title: 1, deleted: 1 }`) and ignores the `content` field.
 
 ---
 

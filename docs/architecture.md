@@ -23,7 +23,7 @@ graph TD
     SB -->|1. Query Cache| Redis[(Redis Cache)]
     Redis -->|Cache Hit| Client
     SB -->|2. Cache Miss: Search| ES
-    SB -->|3. Fallback: Retrieve Doc| Mongo
+    SB -->|3. Fallback: Title Prefix Search| Mongo
 ```
 
 ---
@@ -36,11 +36,11 @@ To handle 10M+ documents scaling horizontally without hitting shard exhaustion:
 - **Routing Key**: The `tenantId` serves as the `_routing` key in Elasticsearch, routing all of a tenant's documents to the same physical shard to eliminate scatter-gather latency.
 - **Mandatory Filter**: Every query has a term filter on `tenantId` to guarantee strict logical isolation.
 
-### Write Path Resiliency (Transactional Outbox)
-To guarantee at-least-once delivery of index events to Elasticsearch even during service crashes or network drops:
-1. **Atomic Write**: The service writes the document and an `OutboxEventEntity` to MongoDB inside the same transaction.
-2. **Scheduler**: `OutboxScheduler` reads `PENDING` events every 500ms, publishes them to RabbitMQ, and flags them as `PROCESSED`.
-3. **Consumer**: `IndexingConsumer` processes events and indexes them into ES. In case of failure, Spring AMQP automatically retries and eventually routes them to a Dead Letter Exchange (DLX) for operator replay.
+### Write Path Resiliency (Change Data Capture CDC)
+To guarantee at-least-once delivery of index events to Elasticsearch even during service crashes:
+1. **Single Atomic Write**: The service writes only to the MongoDB `documents` collection, guaranteeing single-document atomicity on any topology.
+2. **CDC Listener**: `MongoCDCListener` tails MongoDB's change stream oplog, intercepts mutations in real-time, and publishes them immediately to RabbitMQ.
+3. **Consumer**: `IndexingConsumer` processes events and indexes them into ES. In case of failure, Spring AMQP automatically retries and routes them to a Dead Letter Exchange (DLX) for operator replay.
 
 ---
 
@@ -48,7 +48,7 @@ To guarantee at-least-once delivery of index events to Elasticsearch even during
 
 | Technology | Role | Rationale |
 | :--- | :--- | :--- |
-| **MongoDB** | Primary Storage (Source of Truth) | Offers durability, horizontal scaling (sharding), and fallback FTS capabilities. |
+| **MongoDB** | Primary Storage (Source of Truth) | Offers durability, horizontal scaling (sharding), and limited fallback prefix search (strictly restricted to `title` starts-with matches to prevent CPU/memory exhaustion under load). |
 | **Elasticsearch** | Search Engine (Read Path) | Advanced full-text search features: edge-ngram prefix matching, fuzzy searches, term aggregations, and query highlights. |
 | **Redis** | Cache & Rate Limiting | In-memory storage for high-speed rate-limiting check and caching repeating search queries (5 min TTL) / document reads (30 min TTL). |
 
@@ -134,5 +134,5 @@ To guarantee at-least-once delivery of index events to Elasticsearch even during
 
 The system operates on an **eventually consistent** model:
 - **Write Path**: Immediately consistent and durable in MongoDB.
-- **Read Path**: Eventually consistent. The outbox scheduler replication delay + RabbitMQ ingestion time + Elasticsearch refresh interval (~1s) introduce a minor replication lag (usually <1.5s total under normal conditions).
+- **Read Path**: Eventually consistent. The change stream propagation delay + RabbitMQ ingestion time + Elasticsearch refresh interval (~1s) introduce a minor replication lag (usually <1.1s total under normal conditions).
 - **Trade-off**: Provides ultra-low write latency (~10-20ms) and prevents search index bottlenecks from slowing down client writes.

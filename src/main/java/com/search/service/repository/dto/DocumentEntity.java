@@ -22,6 +22,7 @@ import java.util.Map;
 @AllArgsConstructor
 @Document(collection = "documents")
 @CompoundIndex(name = "idx_tenant_id", def = "{'tenantId': 1, '_id': 1}")
+@CompoundIndex(name = "idx_tenant_title_deleted", def = "{'tenantId': 1, 'title': 1, 'deleted': 1}")
 public class DocumentEntity {
 
     @Id

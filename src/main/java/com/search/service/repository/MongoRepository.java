@@ -1,8 +1,6 @@
 package com.search.service.repository;
 
 import com.search.service.repository.dto.DocumentEntity;
-import com.search.service.repository.dto.OutboxEventEntity;
-import com.search.service.model.enums.OutboxStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
@@ -19,7 +17,6 @@ import java.util.Optional;
 public class MongoRepository {
 
     private final MongoDocumentRepository documentRepository;
-    private final OutboxEventRepository outboxEventRepository;
 
     /**
      * Save a document to the primary store.
@@ -36,23 +33,15 @@ public class MongoRepository {
     }
 
     /**
-     * Perform FTS fallback on MongoDB.
+     * Perform fast prefix starts-with search on MongoDB (fallback path).
      */
-    public List<DocumentEntity> fullTextSearch(String query, String tenantId, Pageable pageable) {
-        return documentRepository.fullTextSearch(query, tenantId, pageable);
+    public List<DocumentEntity> fallbackSearch(String query, String tenantId, Pageable pageable) {
+        String regexPattern = "^" + escapeRegex(query);
+        return documentRepository.searchFallback(regexPattern, tenantId, pageable);
     }
 
-    /**
-     * Save an Outbox event.
-     */
-    public OutboxEventEntity saveOutboxEvent(OutboxEventEntity event) {
-        return outboxEventRepository.save(event);
-    }
-
-    /**
-     * Fetch pending outbox events.
-     */
-    public List<OutboxEventEntity> findPendingOutboxEvents(OutboxStatus status) {
-        return outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(status);
+    private String escapeRegex(String query) {
+        if (query == null) return "";
+        return query.replaceAll("([\\\\\\.\\*\\+\\?\\^\\$\\(\\)\\[\\]\\{\\}\\!\\|\\=])", "\\\\$1");
     }
 }

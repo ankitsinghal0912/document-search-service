@@ -21,13 +21,11 @@ public interface MongoDocumentRepository extends MongoRepository<DocumentEntity,
     Optional<DocumentEntity> findByIdAndTenantIdAndDeletedFalse(String id, String tenantId);
 
     /**
-     * Text-search fallback executed when Elasticsearch is unavailable.
-     * Requires the text index on (title, content) defined in DocumentEntity.
-     *
-     * Note: for production-grade text search, prefer Elasticsearch.
-     * This is purely a degraded-mode fallback.
+     * Limited fallback search on MongoDB (title starts-with prefix matching).
+     * Bypasses heavy full-text search content indexing for low-latency under load.
+     * Uses prefix regex pattern matching on title.
      */
-    @Query("{ $text: { $search: ?0 }, tenantId: ?1, deleted: false }")
-    java.util.List<DocumentEntity> fullTextSearch(String query, String tenantId,
+    @Query("{ title: { $regex: ?0, $options: 'i' }, tenantId: ?1, deleted: false }")
+    java.util.List<DocumentEntity> searchFallback(String regexPattern, String tenantId,
             org.springframework.data.domain.Pageable pageable);
 }
