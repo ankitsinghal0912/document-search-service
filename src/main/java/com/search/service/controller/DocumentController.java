@@ -68,7 +68,7 @@ public class DocumentController {
      *
      * Headers: X-Tenant-ID: {tenantId}
      *
-     * Performs a soft delete and queues a DELETE outbox event.
+     * Performs a soft delete (captured asynchronously by the CDC change stream).
      * Returns: 204 No Content.
      */
     @DeleteMapping("/{id}")

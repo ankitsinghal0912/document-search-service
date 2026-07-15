@@ -15,9 +15,10 @@ graph TD
 
     %% Write Path
     SB -->|1. Write Document| Mongo[(MongoDB Source of Truth)]
-    SB -->|2. Enqueue Index Job| RMQ[[RabbitMQ Queue]]
-    RMQ -->|3. Consume & Index| Indexer[Async Indexer Service]
-    Indexer -->|4. Bulk Index| ES[Elasticsearch Sharded Cluster]
+    Mongo -->|2. Change Stream CDC| Listener[CDC Listener]
+    Listener -->|3. Publish Event| RMQ[[RabbitMQ Queue]]
+    RMQ -->|4. Consume & Index| Indexer[Async Indexer Service]
+    Indexer -->|5. Index| ES[Elasticsearch Sharded Cluster]
 
     %% Read Path
     SB -->|1. Query Cache| Redis[(Redis Cache)]

@@ -2,7 +2,7 @@
 
 A multi-tenant, horizontally scalable, and resilient distributed document search service built with Spring Boot.
 
-The service decouples the high-volume write path (durability) from the low-latency read path (search) using the **Transactional Outbox Pattern**, **RabbitMQ**, and an **eventually-consistent Elasticsearch indexing pipeline**.
+The service decouples the high-volume write path (durability) from the low-latency read path (search) using **MongoDB Change Streams (CDC)**, **RabbitMQ**, and an **eventually-consistent Elasticsearch indexing pipeline**.
 
 ---
 

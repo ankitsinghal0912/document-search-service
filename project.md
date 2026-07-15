@@ -91,7 +91,7 @@ For deeper insights, consult the dedicated markdown files located in the `docs/`
 As a Principle Software Engineer designing this system, several key design choices were made to optimize scalability, resilience, and operational simplicity:
 
 1. **Routing Keys over Index-Per-Tenant**: Creating an Elasticsearch index per tenant is simple but causes "shard explosion" when dealing with thousands of tenants. Using a shared index with `_routing` mapped to `tenantId` guarantees all data for a single tenant is co-located on a single physical shard, enabling low-latency single-shard searches.
-2. **Transactional Outbox over Inline Writes**: Indexing to Elasticsearch directly from the HTTP request thread introduces latency and risk of document loss if the network fails or Elasticsearch is temporarily slow. Placing indexing tasks in a MongoDB Outbox collection ensures that database updates are durable and eventually consistent with search nodes.
+2. **Change Data Capture (CDC) over Inline Writes**: Indexing to Elasticsearch directly from the HTTP request thread introduces latency and risk of document loss if the network fails or Elasticsearch is temporarily slow. Capturing database mutations asynchronously via MongoDB Change Streams (CDC) ensures that the write path remains extremely fast, and document changes are replicated eventually consistently to search nodes.
 3. **Graceful Fallback**: The Resilience4j circuit breaker prevents cascading failures if Elasticsearch goes offline. The automatic degradation to MongoDB full-text search ensures that client search requests continue to succeed, maintaining service availability.
 
 ---
