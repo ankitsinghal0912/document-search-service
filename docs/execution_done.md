@@ -49,3 +49,7 @@ This file keeps track of all actions and implementations completed so far for tr
 - **Production Readiness Analysis (`production-readiness.md`)**: Evaluated operational preparedness: scaling, failovers, TLS security, trace tracking, and SLA targets.
 - **Updated README (`README.md`)**: Authored a detailed setup guide covering Docker Compose, local environments, API endpoints, and dashboards.
 - **Postman Collection (`postman_collection.json`)**: Created a pre-configured JSON collection covering index, search, read, delete, and health-check endpoints.
+
+### 5. Unified Project Documentation
+- **Consolidated Overview (`project.md`)**: Created a root-level documentation file summarizing the system overview, setup guidelines, Mermaid flow diagrams, Principle Engineer showcase details, and AI co-development notes.
+- **Folder Restructuring**: Re-organized all instruction files under `docs/temp/` and documentation specifications under the unified `docs/` folder, correcting all internal file linkages.

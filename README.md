@@ -105,7 +105,7 @@ To run the application locally while pointing to dockerized services:
 ## 6. Project Architecture Docs
 
 Detailed designs, storage choices, and production operational strategies are available in the workspace:
-- **System Architecture**: [architecture.md](file:///d:/Work/java-code/java-code/architecture.md)
-- **Production Readiness Analysis**: [production-readiness.md](file:///d:/Work/java-code/java-code/production-readiness.md)
-- **Elasticsearch Index & Analyzer Setup**: [elasticsearch_index_setup.md](file:///d:/Work/java-code/java-code/document/elasticsearch_index_setup.md)
-- **Completed Execution Log**: [execution_done.md](file:///d:/Work/java-code/java-code/execution_done.md)
+- **System Architecture**: [architecture.md](file:///d:/Work/java-code/java-code/docs/architecture.md)
+- **Production Readiness Analysis**: [production-readiness.md](file:///d:/Work/java-code/java-code/docs/production-readiness.md)
+- **Elasticsearch Index & Analyzer Setup**: [elasticsearch_index_setup.md](file:///d:/Work/java-code/java-code/docs/elasticsearch_index_setup.md)
+- **Completed Execution Log**: [execution_done.md](file:///d:/Work/java-code/java-code/docs/execution_done.md)
