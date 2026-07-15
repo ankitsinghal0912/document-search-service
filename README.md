@@ -22,7 +22,6 @@ The service coordinates the following infrastructure containers via Docker Compo
 - **Redis (v7)**: Distributed caching for search queries and per-tenant rate-limiting token buckets.
 - **RabbitMQ (v3.13)**: Message broker ensuring at-least-once document sync propagation.
 - **Zipkin (v3)**: Distributed tracing server capturing span scopes across requests.
-- **Kibana (v8.13.0)**: Visualization UI for Elasticsearch.
 
 ---
 
@@ -42,7 +41,6 @@ docker-compose up --build -d
 - **Spring Boot App API**: `http://localhost:8080`
 - **RabbitMQ Management Console**: `http://localhost:15672` (Username: `guest`, Password: `guest`)
 - **Zipkin Dashboard**: `http://localhost:9411`
-- **Kibana Dashboard**: `http://localhost:5601`
 - **Elasticsearch Engine**: `http://localhost:9200`
 - **MongoDB Instance**: `mongodb://localhost:27017`
 

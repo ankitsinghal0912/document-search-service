@@ -122,7 +122,6 @@ Services:
 - **Redis** (caching & rate limiting)
 - **RabbitMQ** (with management UI)
 - **Zipkin** (distributed trace collection)
-- **Kibana** (optional ES visualisation)
 
 ---
 
