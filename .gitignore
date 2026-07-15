@@ -1,0 +1,24 @@
+# Maven target
+target/
+*.releaseBackup
+
+# IDEs and Editors
+.idea/
+*.iml
+*.iws
+.settings/
+.classpath
+.project
+.factorypath
+.vscode/
+bin/
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker volumes / data directories (if any are created locally)
+*data/

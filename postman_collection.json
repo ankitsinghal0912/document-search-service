@@ -1,0 +1,157 @@
+{
+  "info": {
+    "_postman_id": "8a7b3b9b-4f2c-7104-b281-f6a4b281f6a4",
+    "name": "Distributed Document Search Service",
+    "description": "Postman Collection for verifying endpoints of the Distributed Document Search Service including Document indexing, retrieval, search, deletion, and component health status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Index Document",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-ID",
+            "value": "tenant_abc",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Spring Boot Clean Architecture\",\n  \"content\": \"A detailed layout of controller, service and repository layers...\",\n  \"tags\": [\"spring-boot\", \"architecture\"],\n  \"metadata\": {\n    \"author\": \"Jane Doe\"\n  }\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8080/documents",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Retrieve Document",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-ID",
+            "value": "tenant_abc",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/documents/648a7b3b9b4f2c7104b281f6",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "documents",
+            "648a7b3b9b4f2c7104b281f6"
+          ]
+        },
+        "description": "Retrieve document by ID. Replace ID placeholder with a valid MongoDB document ID returned from the POST request."
+      },
+      "response": []
+    },
+    {
+      "name": "Search Documents",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-ID",
+            "value": "tenant_abc",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/search?q=architecture&page=0&size=10",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "architecture"
+            },
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Document",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Tenant-ID",
+            "value": "tenant_abc",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/documents/648a7b3b9b4f2c7104b281f6",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "documents",
+            "648a7b3b9b4f2c7104b281f6"
+          ]
+        },
+        "description": "Soft-deletes the document from MongoDB and indexes a delete event to clean it from Elasticsearch."
+      },
+      "response": []
+    },
+    {
+      "name": "Health Check Component",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/actuator/health",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "actuator",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

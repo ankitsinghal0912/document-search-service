@@ -1,0 +1,41 @@
+{
+  "_routing": {
+    "required": true
+  },
+  "properties": {
+    "id": {
+      "type": "keyword"
+    },
+    "tenantId": {
+      "type": "keyword"
+    },
+    "title": {
+      "type": "text",
+      "analyzer": "edge_ngram_analyzer",
+      "search_analyzer": "standard",
+      "fields": {
+        "ngram": {
+          "type": "text",
+          "analyzer": "ngram_analyzer",
+          "search_analyzer": "standard"
+        }
+      }
+    },
+    "content": {
+      "type": "text",
+      "analyzer": "ngram_analyzer",
+      "search_analyzer": "standard"
+    },
+    "tags": {
+      "type": "keyword"
+    },
+    "createdAt": {
+      "type": "date",
+      "format": "strict_date_hour_minute_second_millis||strict_date_time"
+    },
+    "updatedAt": {
+      "type": "date",
+      "format": "strict_date_hour_minute_second_millis||strict_date_time"
+    }
+  }
+}

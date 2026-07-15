@@ -1,0 +1,106 @@
+spring:
+  application:
+    name: document-search-service
+
+  # ─── MongoDB ─────────────────────────────────────────────────────────────────
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017/docSearchDb}
+      database: docSearchDb
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+
+  # ─── Elasticsearch ────────────────────────────────────────────────────────────
+  elasticsearch:
+    uris: ${ES_URIS:http://localhost:9200}
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+  # ─── RabbitMQ ────────────────────────────────────────────────────────────────
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASS:guest}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          initial-interval: 1000
+          max-attempts: 3
+          multiplier: 2.0
+        default-requeue-rejected: false   # send to DLX on final failure
+
+  # ─── Cache ───────────────────────────────────────────────────────────────────
+  cache:
+    type: redis
+
+# ─── Management / Actuator ────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  tracing:
+    sampling:
+      probability: 1.0           # 100% sampling in dev; lower in prod (e.g. 0.1)
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+  metrics:
+    distribution:
+      percentiles-histogram:
+        search.latency: true
+        http.server.requests: true
+
+# ─── Application-specific Properties ─────────────────────────────────────────
+app:
+  elasticsearch:
+    index-name: documents
+    shards: 5
+    replicas: 1
+
+  cache:
+    document-ttl: 1800            # seconds — 30 minutes
+    search-ttl: 300               # seconds —  5 minutes
+
+  rate-limit:
+    capacity: 100                 # max tokens per window per tenant
+    refill-tokens: 100            # tokens refilled per window
+    refill-duration-seconds: 60   # window size in seconds
+
+  rabbitmq:
+    exchange: document-exchange
+    routing-key: document.index
+    queue: document-indexing-queue
+    dlx-exchange: document-dlx
+    dlx-queue: document-dlq
+
+# ─── Resilience4j ─────────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      elasticsearch:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 5
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+  retry:
+    instances:
+      rabbitmq-publish:
+        max-attempts: 3
+        wait-duration: 1s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  config: classpath:logback-spring.xml
