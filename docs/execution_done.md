@@ -53,3 +53,12 @@ This file keeps track of all actions and implementations completed so far for tr
 ### 5. Unified Project Documentation
 - **Consolidated Overview (`project.md`)**: Created a root-level documentation file summarizing the system overview, setup guidelines, Mermaid flow diagrams, Principle Engineer showcase details, and AI co-development notes.
 - **Folder Restructuring**: Re-organized all instruction files under `docs/temp/` and documentation specifications under the unified `docs/` folder, correcting all internal file linkages.
+
+### 6. Stateless Rate Limiting — Redis-Backed LettuceBasedProxyManager
+- **Problem**: `RateLimitFilter` stored per-tenant `Bucket` objects in a `ConcurrentHashMap` in JVM heap. In a multi-pod deployment this results in N×quota effective throughput per tenant — a critical scalability gap.
+- **`pom.xml`**: Replaced `bucket4j-core` with `bucket4j-redis` (which bundles core and provides the Lettuce integration adapter).
+- **`RedisConfig.java`**: Added `ProxyManager<String> rateLimitProxyManager()` bean. Opens a dedicated `StatefulRedisConnection<String, byte[]>` (String keys, byte[] values — matching Bucket4j's CAS serialisation format) and constructs a `LettuceBasedProxyManager` on top of the existing auto-configured Lettuce client.
+- **`RateLimitFilter.java`**: Removed `ConcurrentHashMap`. Injected `ProxyManager<String>`. `BucketConfiguration` is built once in `init()` (post `@Value` injection) and supplied as a `Supplier<BucketConfiguration>`. Per request, `proxyManager.builder().build("rate_limit:<tenantId>", configSupplier)` resolves or creates the tenant bucket atomically in Redis.
+- **Retry-After accuracy improved**: Previously always returned the fixed window size. Now computed from `ConsumptionProbe.getNanosToWaitForRefill()` — accurate to the millisecond.
+- **Documentation updated**: `production-readiness.md` (marked item resolved ✅), `architecture.md` (updated Redis storage table row), `project.md` (updated core architectural decisions blurb).
+

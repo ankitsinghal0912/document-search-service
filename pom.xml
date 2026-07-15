@@ -92,11 +92,11 @@
         </dependency>
 
         <!-- ====================== RATE LIMITING ==================== -->
-        <!-- Bucket4j core for token-bucket rate limiting.
-             In production, swap to bucket4j-redis with LettuceBasedProxyManager. -->
+        <!-- bucket4j-redis provides LettuceBasedProxyManager for Redis-backed
+             distributed rate limiting. It transitively includes bucket4j-core. -->
         <dependency>
             <groupId>com.bucket4j</groupId>
-            <artifactId>bucket4j-core</artifactId>
+            <artifactId>bucket4j-redis</artifactId>
             <version>${bucket4j.version}</version>
         </dependency>
 

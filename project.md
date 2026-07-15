@@ -11,7 +11,7 @@ The **Distributed Document Search Service** is a multi-tenant, horizontally scal
 ### Core Architectural Decisions:
 - **Write Path (MongoDB & Change Streams CDC)**: MongoDB acts as the durable, write-consistent source of truth. Writes are saved in a single, atomic operation to the primary database.
 - **Asynchronous Replication (RabbitMQ CDC)**: A Change Stream listener (`MongoCDCListener`) tails MongoDB's oplog, intercepts mutations, and publishes them immediately to RabbitMQ, which replicates changes to Elasticsearch.
-- **Read Path (Elasticsearch & Redis)**: Elasticsearch operates as the high-speed search engine with custom `ngram` and `edge_ngram` analyzers. Repeated lookups and query results are cached in Redis to offload traffic.
+- **Read Path (Elasticsearch & Redis)**: Elasticsearch operates as the high-speed search engine with custom `ngram` and `edge_ngram` analyzers. Repeated lookups and query results are cached in Redis to offload traffic. Redis also serves as the **distributed rate-limiting backend**: per-tenant token buckets are stored under `rate_limit:<tenantId>` keys via `LettuceBasedProxyManager`, ensuring quota enforcement is consistent across all pods.
 - **Circuit Breaker Fallback**: If Elasticsearch goes offline, `Resilience4j` trips the circuit breaker and automatically routes queries to a lightweight MongoDB fallback search utilizing an index-backed starts-with regex on the `title` field.
 
 ---

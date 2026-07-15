@@ -51,7 +51,7 @@ To guarantee at-least-once delivery of index events to Elasticsearch even during
 | :--- | :--- | :--- |
 | **MongoDB** | Primary Storage (Source of Truth) | Offers durability, horizontal scaling (sharding), and limited fallback prefix search (strictly restricted to `title` starts-with matches to prevent CPU/memory exhaustion under load). |
 | **Elasticsearch** | Search Engine (Read Path) | Advanced full-text search features: edge-ngram prefix matching, fuzzy searches, term aggregations, and query highlights. |
-| **Redis** | Cache & Rate Limiting | In-memory storage for high-speed rate-limiting check and caching repeating search queries (5 min TTL) / document reads (30 min TTL). |
+| **Redis** | Cache & Distributed Rate Limiting | In-memory store for high-speed L2 caching (search results: 5 min TTL, document reads: 30 min TTL) **and** globally-consistent per-tenant rate limiting via `LettuceBasedProxyManager` — token-bucket state persists across pod restarts and is uniformly enforced across all replicas. |
 
 ---
 

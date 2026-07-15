@@ -8,7 +8,7 @@ This document provides a production readiness evaluation of the service, highlig
 
 ### App Service Layer
 - **Horizontal Scaling**: Stateless Spring Boot instances can be scaled behind an API Gateway (e.g. Spring Cloud Gateway, NGINX).
-- **Stateless Session**: Rate limiter state must be transitioned from in-memory token buckets to a Redis-backed proxy manager (e.g. LettuceBasedProxyManager in Bucket4j).
+- **Stateless Session** ✅: Rate limiter state is backed by Redis via `LettuceBasedProxyManager` (Bucket4j). Per-tenant token buckets are stored in Redis under `rate_limit:<tenantId>` keys — quota is globally enforced across all pods; no JVM-local state survives pod restarts or is duplicated across replicas.
 
 ### Database Layers (MongoDB)
 - **Sharded Architecture**: In production, MongoDB operates as a sharded cluster with multiple config servers, a replica set per shard, and `mongos` query routers.
